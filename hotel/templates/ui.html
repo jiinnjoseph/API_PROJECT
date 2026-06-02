@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SecondHome</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    async function searchHotels() {
+      const location = document.getElementById("location").value.trim();
+      const checkin = document.getElementById("check_in").value;
+      const checkout = document.getElementById("check_out").value;
+      const container = document.getElementById("hotel-results");
+
+      if (!location || !checkin || !checkout) {
+        alert("Please fill in all fields.");
+        return;
+      }
+
+      container.innerHTML = `
+      <div class="col-span-full text-center text-slate-400 py-12 text-white">
+        Searching hotels...
+      </div>`;
+
+      try {
+        const params = new URLSearchParams({ location: location, check_in: checkin, check_out: checkout });
+        const response = await fetch(`http://127.0.0.1:8000/hotelfinder/search-hotels/?${params}`);
+
+        if (!response.ok) {
+          const err = await response.json().catch(() => ({}));
+          throw new Error(err.detail || `Server error ${response.status}`);
+        }
+
+        const hotels = await response.json();
+
+        if (!hotels.length) {
+          container.innerHTML = `
+          <div class="col-span-full text-center text-slate-400 py-12">
+            No hotels found for this location and dates.
+          </div>`;
+          return;
+        }
+
+        container.innerHTML = `
+          <div class="col-span-full mb-4">
+            <h3 class="text-3xl font-bold">Your Hotels</h3>
+            <p class="text-slate-400 mt-1">Top picks based on ratings and reviews</p>
+          </div>`;
+
+        const hotelsToShow = hotels.slice(0, 3);
+        container.innerHTML += hotelsToShow.map(hotel => `
+            <div class=" group bg-white/5 border border-white/10 rounded-3xl overflow-hidden hover:-translate-y-2 transition-all duration-300 hover:shadow-cyan-500/10 hover:shadow-2xl">
+              <img
+                src="${hotel.images?.[0]?.thumbnail ?? ''}"
+                alt="${hotel.name}" 
+                class="h-64 w-full object-cover group-hover:scale-110 transition-transform duration-500
+                onerror="this.style.display='none'"
+              />
+              <div class="p-6">
+                <div class="flex justify-between items-start">
+                  <div>
+                    <h3 class="text-2xl font-bold">${hotel.name}</h3>
+                    <p class="text-slate-400 mt-2">${hotel.type ?? ''}</p>
+                  </div>
+                  <div class="text-cyan-400 font-bold">
+                    ⭐ ${hotel.overall_rating ?? 'N/A'}
+                  </div>
+                </div>
+                <div class="mt-4 space-y-2 text-slate-300">
+                  <p>💰 ${hotel.rate_per_night?.lowest ?? 'Price unavailable'}</p>
+                  <p>📍 ${hotel.address ?? ''}</p>
+                </div>
+              </div>
+            </div>
+          `).join("");
+        if (hotels.length > 3) {
+          container.innerHTML += `
+        <button id="viewMoreBtn" class="border border-white/10 px-3 py-2 rounded-xl hover:bg-white/5 transition-colors" style="padding-right:20px;">View More</button>`;
+          document.getElementById("viewMoreBtn").onclick = () => {
+            container.innerHTML = hotels.map(hotel => `
+             <div class=" group bg-white/5 border border-white/10 rounded-3xl overflow-hidden hover:-translate-y-2 transition-all duration-300 hover:shadow-cyan-500/10 hover:shadow-2xl">
+              <img
+                src="${hotel.images?.[0]?.thumbnail ?? ''}"
+                alt="${hotel.name}" 
+                class="h-64 w-full object-cover group-hover:scale-110 transition-transform duration-500
+                onerror="this.style.display='none'"
+              />
+              <div class="p-6">
+                <div class="flex justify-between items-start">
+                  <div>
+                    <h3 class="text-2xl font-bold">${hotel.name}</h3>
+                    <p class="text-slate-400 mt-2">${hotel.type ?? ''}</p>
+                  </div>
+                  <div class="text-cyan-400 font-bold">
+                    ⭐ ${hotel.overall_rating ?? 'N/A'}
+                  </div>
+                </div>
+                <div class="mt-4 space-y-2 text-slate-300">
+                  <p>💰 ${hotel.rate_per_night?.lowest ?? 'Price unavailable'}</p>
+                  <p>📍 ${hotel.address ?? ''}</p>
+                </div>
+              </div>
+            </div>
+        `).join('');
+          };
+        }
+
+      } catch (err) {
+        container.innerHTML = `
+        <div class="col-span-full text-center text-red-400 py-12">
+          Error: ${err.message}
+        </div>`;
+      }
+    }
+  </script>
+</head>
+
+<body class="bg-slate-950 text-white">
+
+  <header class="border-b border-white/10 bg-slate-950/90 backdrop-blur sticky top-0 z-50">
+    <div class="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
+      <div>
+        <h1 class="text-4xl font-bold tracking-tight hover:-translate-y-2 transition-all duration-300">SecondHome</h1>
+        <p class="text-sm text-slate-400">Find the best hotels instantly</p>
+      </div>
+      <button class="bg-white text-black px-5 py-2 rounded-xl font-medium hover:scale-105 transition-transform">
+        Login
+      </button>
+    </div>
+  </header>
+
+  <section class="max-w-7xl mx-auto px-6 pt-16 pb-10">
+    <div class="grid lg:grid-cols-2 gap-12 items-center">
+
+      <div>
+        <h2 class="text-5xl md:text-6xl font-black leading-tight tracking-tight">
+          Discover the
+          <span class="block text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 to-blue-500">
+            best hotels
+          </span>
+          in any city.
+        </h2>
+        <p class="mt-6 text-lg text-slate-400 max-w-xl leading-relaxed">
+          Search top-rated hotels, compare prices, and explore locations
+          with a clean and fast experience built for modern travelers.
+        </p>
+
+        <div class="grid lg:grid-cols-12 gap-4 mt-8">
+          <input id="location" type="text" 
+            placeholder="Search city or place"
+            class="lg:col-span-5 bg-gradient-to-r from-cyan-500 to-blue-600 placeholder-white border-white/10 rounded-2xl px-4 py-4 text-white cursor-pointer outline-none focus:ring-2 focus:ring-cyan-400 w-full min-w-[150px] hover:from-cyan-400 hover:to-blue-400"
+            style="text-align: center;" />
+
+          <input id="check_in" type="text" placeholder="Check In Date" 
+            onfocus="(this.type='date')"
+            onblur="if(!this.value)this.type='text'"
+            class="lg:col-span-3 bg-gradient-to-r from-cyan-500 to-blue-600 placeholder-white  border-white/10 rounded-2xl px-4 py-4 text-white cursor-pointer focus:ring-2 focus:ring-cyan-400 w-full min-w-[150px] hover:from-cyan-400 hover:to-blue-400"
+            style="text-align: center;" />
+
+          <input id="check_out" type="text" placeholder="Check Out Date" 
+            onfocus="(this.type='date')"
+            onblur="if(!this.value)this.type='text'"
+            class="lg:col-span-3 bg-gradient-to-r from-cyan-500 to-blue-600 placeholder-white  border-white/10 rounded-2xl px-4 py-4 text-white cursor-pointer focus:ring-2 focus:ring-cyan-400 w-full min-w-[150px] hover:from-cyan-400 hover:to-blue-400"
+            style="text-align: center; margin-left:10px;" />
+
+          <button type="button" onclick="searchHotels()"
+            class="lg:col-span-8 bg-gradient-to-r from-cyan-500 to-blue-600 rounded-2xl py-4 text-lg font-bold hover:opacity-80 transition-all duration-300" 
+            hover:from-cyan-300 hover:to-blue-400
+            style="margin-left:100px; margin-top:30px;">
+            Search Hotels
+          </button>
+        </div>
+      </div>
+      <div class="relative">
+        <div class="absolute inset-0 bg-cyan-500/20 blur-3xl rounded-full"></div>
+        <img src="https://images.unsplash.com/photo-1542314831-068cd1dbfeeb?q=80&w=1400&auto=format&fit=crop"
+          alt="Luxury Hotel"
+          class="relative rounded-3xl shadow-2xl border border-white/10 object-cover h-[500px] w-full" />
+      </div>
+    </div>
+  </section>
+  <section class="max-w-7xl mx-auto px-6 pb-20">
+    <div id="hotel-results" class="grid md:grid-cols-2 xl:grid-cols-3 gap-8"></div>
+  </section>
+
+  <section class="max-w-7xl mx-auto px-6 py-14">
+    <div class="flex items-center justify-between mb-8">
+      <div>
+        <h3 class="text-3xl font-bold">Popular Hotels</h3>
+        <p class="text-slate-400 mt-1">Top picks based on ratings and reviews</p>
+      </div>
+      <button class="border border-white/10 px-5 py-2 rounded-xl hover:bg-white/5 transition-colors">
+        View All
+      </button>
+    </div>
+
+    <div class="grid md:grid-cols-2 xl:grid-cols-3 gap-8">
+      <div
+        class="group bg-white/5 border border-white/10 rounded-3xl overflow-hidden hover:-translate-y-2 transition-all duration-300 hover:shadow-cyan-500/10 hover:shadow-2xl">
+        <div class="relative overflow-hidden">
+          <img src="https://images.unsplash.com/photo-1566073771259-6a8506099945?q=80&w=1200&auto=format&fit=crop"
+            alt="Grand Palace Hotel"
+            class="h-64 w-full object-cover group-hover:scale-110 transition-transform duration-500" />
+          <div class="absolute top-4 right-4 bg-black/70 backdrop-blur px-3 py-1 rounded-full text-sm font-medium">
+            ⭐ 4.8
+          </div>
+        </div>
+        <div class="p-6">
+          <div class="flex items-start justify-between gap-4">
+            <div>
+              <h4 class="text-xl font-bold">Grand Palace Hotel</h4>
+              <p class="text-slate-400 mt-1">Kochi, Kerala</p>
+            </div>
+            <span class="text-cyan-400 font-semibold whitespace-nowrap">₹4,500/night</span>
+          </div>
+          <button
+            class="mt-6 w-full bg-white text-black rounded-2xl py-3 font-semibold hover:bg-slate-200 transition-colors">
+            View Details
+          </button>
+        </div>
+      </div>
+
+      <div
+        class="group bg-white/5 border border-white/10 rounded-3xl overflow-hidden hover:-translate-y-2 transition-all duration-300 hover:shadow-cyan-500/10 hover:shadow-2xl">
+        <div class="relative overflow-hidden">
+          <img src="https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?q=80&w=1200&auto=format&fit=crop"
+            alt="Ocean Breeze Resort"
+            class="h-64 w-full object-cover group-hover:scale-110 transition-transform duration-500" />
+          <div class="absolute top-4 right-4 bg-black/70 backdrop-blur px-3 py-1 rounded-full text-sm font-medium">
+            ⭐ 4.6
+          </div>
+        </div>
+        <div class="p-6">
+          <div class="flex items-start justify-between gap-4">
+            <div>
+              <h4 class="text-xl font-bold">Ocean Breeze Resort</h4>
+              <p class="text-slate-400 mt-1">Goa, India</p>
+            </div>
+            <span class="text-cyan-400 font-semibold whitespace-nowrap">₹6,200/night</span>
+          </div>
+          <button
+            class="mt-6 w-full bg-white text-black rounded-2xl py-3 font-semibold hover:bg-slate-200 transition-colors">
+            View Details
+          </button>
+        </div>
+      </div>
+
+      <div
+        class="group bg-white/5 border border-white/10 rounded-3xl overflow-hidden hover:-translate-y-2 transition-all duration-300 hover:shadow-cyan-500/10 hover:shadow-2xl">
+        <div class="relative overflow-hidden">
+          <img src="https://images.unsplash.com/photo-1551882547-ff40c63fe5fa?q=80&w=1200&auto=format&fit=crop"
+            alt="Skyline Suites"
+            class="h-64 w-full object-cover group-hover:scale-110 transition-transform duration-500" />
+          <div class="absolute top-4 right-4 bg-black/70 backdrop-blur px-3 py-1 rounded-full text-sm font-medium">
+            ⭐ 4.7
+          </div>
+        </div>
+        <div class="p-6">
+          <div class="flex items-start justify-between gap-4">
+            <div>
+              <h4 class="text-xl font-bold">Skyline Suites</h4>
+              <p class="text-slate-400 mt-1">Bangalore, India</p>
+            </div>
+            <span class="text-cyan-400 font-semibold whitespace-nowrap">₹5,100/night</span>
+          </div>
+          <button
+            class="mt-6 w-full bg-white text-black rounded-2xl py-3 font-semibold hover:bg-slate-200 transition-colors">
+            View Details
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="max-w-7xl mx-auto px-6 py-14">
+    <div class="grid md:grid-cols-3 gap-8">
+      <div class="bg-white/5 border border-white/10 rounded-3xl p-8">
+        <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-cyan-500 to-blue-600 mb-5"></div>
+        <h4 class="text-2xl font-bold mb-3">Fast Search</h4>
+        <p class="text-slate-400 leading-relaxed">Search hotels instantly using Google Hotels API integration.</p>
+      </div>
+      <div class="bg-white/5 border border-white/10 rounded-3xl p-8">
+        <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-cyan-500 to-blue-600 mb-5"></div>
+        <h4 class="text-2xl font-bold mb-3">Best Prices</h4>
+        <p class="text-slate-400 leading-relaxed">Compare hotel pricing and ratings in one place.</p>
+      </div>
+      <div class="bg-white/5 border border-white/10 rounded-3xl p-8">
+        <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-cyan-500 to-blue-600 mb-5"></div>
+        <h4 class="text-2xl font-bold mb-3">Location Smart</h4>
+        <p class="text-slate-400 leading-relaxed">Find top hotels based on city, landmarks, or nearby areas.</p>
+      </div>
+    </div>
+  </section>
+
+  <footer class="border-t border-white/10 mt-10">
+    <div
+      class="max-w-7xl mx-auto px-6 py-8 flex flex-col md:flex-row items-center justify-between gap-4 text-slate-400">
+      <p>© 2026 HotelSearch. All rights reserved.</p>
+      <div class="flex items-center gap-6">
+        <button class="hover:text-white transition-colors">Privacy</button>
+        <button class="hover:text-white transition-colors">Terms</button>
+        <button class="hover:text-white transition-colors">Contact</button>
+      </div>
+    </div>
+  </footer>
+
+</body>
+
+</html>
